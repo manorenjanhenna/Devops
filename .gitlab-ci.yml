@@ -1,0 +1,60 @@
+stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  APP_ENV: "production"
+  BUILD_IMAGE: "node:18-alpine"
+
+build_job:
+  stage: build
+  tags:
+    - gitlab-runner
+  image: "$BUILD_IMAGE"
+  script:
+    - echo "Starting build stage..."
+    - mkdir -p build
+    - echo "Compiling source code for environment: $APP_ENV"
+    - echo "Compiled output for $APP_ENV" > build/app.txt
+    - echo "{ \"version\": \"1.0.0\", \"env\": \"$APP_ENV\" }" > build/metadata.json
+    - cat build/app.txt
+    - echo "Build simulation complete"
+  artifacts:
+    paths:
+      - build/
+    expire_in: 1 hour
+
+test_job:
+  stage: test
+  tags:
+    - gitlab-runner
+  image: "$BUILD_IMAGE"
+  dependencies:
+    - build_job
+  script:
+    - echo "Starting test stage..."
+    - ls -R build
+    - cat build/app.txt
+    - mkdir -p test-results
+    - echo "Unit tests passed for $APP_ENV" > test-results/results.txt
+    - echo "Test simulation complete"
+  artifacts:
+    paths:
+      - test-results/
+    expire_in: 1 hour
+
+deploy_job:
+  stage: deploy
+  tags:
+    - gitlab-runner
+  image: "$BUILD_IMAGE"
+  dependencies:
+    - build_job
+    - test_job
+  script:
+    - echo "Starting deploy stage..."
+    - echo "Deploying application using build and test artifacts"
+    - cat build/app.txt
+    - cat test-results/results.txt
+    - echo "Deployment simulation complete"
